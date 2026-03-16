@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CROWN CLASH - Prototype</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      background: #1a1a2e;
+      font-family: 'Segoe UI', sans-serif;
+      color: #e0e0e0;
+      overflow: hidden;
+    }
+    #game-container {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+    /* 上部バー：固定高さ */
+    #top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 16px;
+      background: #0d0d1a;
+      border-bottom: 1px solid #333;
+      flex-shrink: 0;
+      height: 44px;
+      z-index: 10;
+    }
+    #power-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+    #power-slider {
+      width: 160px;
+      accent-color: #ffd700;
+    }
+    #power-info {
+      font-size: 12px;
+      color: #aaa;
+    }
+    #timer {
+      font-size: 22px;
+      font-weight: bold;
+      color: #ffd700;
+    }
+    #territory-info {
+      font-size: 13px;
+    }
+    /* キャンバス：残りの領域を埋める */
+    #canvas-wrapper {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+    #game-canvas {
+      display: block;
+      background: #0f0f23;
+      cursor: grab;
+      width: 100%;
+      height: 100%;
+    }
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+    /* 下部バー：固定高さ */
+    #command-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: #0d0d1a;
+      border-top: 1px solid #333;
+      flex-shrink: 0;
+      height: 44px;
+      z-index: 10;
+    }
+    .command-btn {
+      padding: 6px 14px;
+      border: 2px solid #555;
+      border-radius: 6px;
+      background: rgba(40, 40, 60, 0.9);
+      color: #e0e0e0;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .command-btn:hover {
+      border-color: #ffd700;
+      background: rgba(60, 60, 80, 0.9);
+    }
+    .command-btn.active {
+      border-color: #ffd700;
+      background: rgba(80, 70, 20, 0.9);
+      color: #ffd700;
+    }
+    #build-btn {
+      padding: 6px 14px;
+      border: 2px solid #4a9;
+      border-radius: 6px;
+      background: rgba(30, 60, 50, 0.9);
+      color: #4a9;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-left: 12px;
+    }
+    #build-btn:hover {
+      border-color: #6cb;
+      background: rgba(40, 80, 60, 0.9);
+    }
+    #build-btn.disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    /* ゲームオーバー */
+    #game-over-overlay {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 20;
+    }
+    #game-over-overlay.visible {
+      display: flex;
+    }
+    #game-over-text {
+      font-size: 48px;
+      font-weight: bold;
+    }
+    #restart-btn {
+      padding: 12px 32px;
+      font-size: 18px;
+      border: 2px solid #ffd700;
+      border-radius: 8px;
+      background: rgba(40, 40, 60, 0.9);
+      color: #ffd700;
+      cursor: pointer;
+    }
+    #restart-btn:hover {
+      background: rgba(80, 70, 20, 0.9);
+    }
+    /* モード切替スイッチ */
+    #mode-switch {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: #888;
+      margin-left: 12px;
+    }
+    #mode-switch label {
+      cursor: pointer;
+      padding: 3px 8px;
+      border: 1px solid #555;
+      border-radius: 4px;
+      transition: all 0.15s;
+    }
+    #mode-switch input[type="radio"] {
+      display: none;
+    }
+    #mode-switch input[type="radio"]:checked + label {
+      border-color: #ffd700;
+      color: #ffd700;
+      background: rgba(80, 70, 20, 0.6);
+    }
+    /* スマホモード時のコンテナ制約 */
+    body.mobile-mode #game-container {
+      width: 390px;
+      height: 100vh;
+      margin: 0 auto;
+      border-left: 1px solid #333;
+      border-right: 1px solid #333;
+    }
+    body.mobile-mode #top-bar {
+      flex-wrap: wrap;
+      height: auto;
+      padding: 4px 8px;
+      gap: 4px;
+    }
+    body.mobile-mode #power-controls {
+      font-size: 11px;
+      gap: 4px;
+    }
+    body.mobile-mode #power-slider {
+      width: 100px;
+    }
+    body.mobile-mode #timer {
+      font-size: 18px;
+    }
+    body.mobile-mode #territory-info {
+      font-size: 11px;
+    }
+    body.mobile-mode #command-bar {
+      flex-wrap: wrap;
+      height: auto;
+      gap: 4px;
+      padding: 4px 4px;
+    }
+    body.mobile-mode .command-btn {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+    body.mobile-mode #build-btn {
+      padding: 4px 8px;
+      font-size: 11px;
+      margin-left: 4px;
+    }
+  </style>
+  <script type="module" crossorigin src="/crown-clash/assets/index-C5nx77_t.js"></script>
+</head>
+<body>
+  <div id="game-container">
+    <!-- 上部バー -->
+    <div id="top-bar">
+      <div id="power-controls">
+        <span>⚡蓄電</span>
+        <input type="range" id="power-slider" min="0" max="100" value="50" />
+        <span>🏭生産</span>
+        <span id="power-info">500E / 3000E | 10E/s</span>
+      </div>
+      <div id="timer">5:00</div>
+      <div id="territory-info">領土: 50% - 50%</div>
+      <!-- モード切替スイッチ -->
+      <div id="mode-switch">
+        <input type="radio" name="device-mode" id="mode-pc" value="pc" checked />
+        <label for="mode-pc">PC</label>
+        <input type="radio" name="device-mode" id="mode-mobile" value="mobile" />
+        <label for="mode-mobile">Mobile</label>
+      </div>
+    </div>
+    <!-- キャンバス -->
+    <div id="canvas-wrapper">
+      <canvas id="game-canvas"></canvas>
+      <div id="game-over-overlay">
+        <div id="game-over-text"></div>
+        <button id="restart-btn">もう一度プレイ</button>
+      </div>
+    </div>
+    <!-- 下部バー -->
+    <div id="command-bar">
+      <button class="command-btn active" data-command="0">自由行動</button>
+      <button class="command-btn" data-command="1">全軍突撃</button>
+      <button class="command-btn" data-command="2">拠点防衛</button>
+      <button class="command-btn" data-command="3">集結</button>
+      <button class="command-btn" data-command="4">破壊工作</button>
+      <button id="build-btn">🏭工場建設 (500E)</button>
+    </div>
+  </div>
+</body>
+</html>
