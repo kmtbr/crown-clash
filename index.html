@@ -220,6 +220,30 @@
       font-size: 11px;
       margin-left: 4px;
     }
+    /* 実機スマホ: 切替ボタン非表示、モバイルレイアウト自動適用 */
+    @media (max-width: 600px) {
+      #mode-switch { display: none; }
+      #game-container { width: 100vw; }
+      #top-bar {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 4px 8px;
+        gap: 2px;
+      }
+      #power-controls { font-size: 11px; gap: 4px; }
+      #power-slider { width: 80px; }
+      #power-info { font-size: 10px; }
+      #timer { font-size: 16px; }
+      #territory-info { font-size: 11px; }
+      #command-bar {
+        flex-wrap: wrap;
+        height: auto;
+        gap: 4px;
+        padding: 4px 4px;
+      }
+      .command-btn { padding: 5px 8px; font-size: 11px; }
+      #build-btn { padding: 5px 8px; font-size: 11px; margin-left: 4px; }
+    }
   </style>
 </head>
 <body>
